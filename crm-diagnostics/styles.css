@@ -85,12 +85,42 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 650; }
 
 .evidence { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .speaker-photo img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: center 42%; border-radius: 13px; }
-.publication-list { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
-.publication-list li { border-bottom: 1px solid var(--line); }
-.publication-list a { display: block; padding: 12px 0; text-decoration: none; }
-.publication-list a:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.publication-list span { display: block; font-weight: 600; }
-.publication-list small { color: var(--muted); }
+.publication-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.publication-card {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--white);
+  text-decoration: none;
+}
+.publication-card:hover .publication-title { text-decoration: underline; text-underline-offset: 3px; }
+.publication-meta { color: var(--muted); font-size: 13px; }
+.publication-title { font-weight: 650; line-height: 1.35; }
+.publication-highlight { padding: 2px 8px; border-radius: 5px; background: var(--tint); color: var(--accent); font-size: 13px; font-weight: 600; }
+.publication-archive { margin-top: 12px; }
+.publication-archive summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.publication-archive summary::-webkit-details-marker { display: none; }
+.publication-archive summary:hover { background: var(--tint); }
+.publication-archive .publication-list { margin-top: 10px; }
+.archive-icon { width: 7px; height: 7px; margin: 0 2px 3px 0; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
+.publication-archive[open] .archive-icon { transform: rotate(225deg); margin-bottom: -3px; }
+.publication-archive[open] .archive-show, .publication-archive:not([open]) .archive-hide { display: none; }
 
 .contact-section { padding-bottom: 52px; }
 .contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 32px; padding: 39px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
