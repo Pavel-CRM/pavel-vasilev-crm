@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;1,400&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="analytics.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -169,6 +170,16 @@
   <footer class="wrap footer">
     <span>Павел Васильев</span>
     <a href="https://t.me/utochkirosta">Канал «У точки роста 🦆»</a>
+    <a href="privacy.html">Политика конфиденциальности</a>
+    <button type="button" class="analytics-settings" id="analytics-settings" hidden>Настройки аналитики</button>
   </footer>
+  <aside class="analytics-notice" id="analytics-notice" aria-label="Настройки аналитики" hidden>
+    <p>Яндекс Метрика использует cookie, а Вебвизор записывает действия во время визита. Разрешить сбор статистики? <a href="privacy.html">Политика конфиденциальности</a> · <a href="https://www.yandex.ru/support/metrica/ru/general/user-opt-out" target="_blank" rel="noopener noreferrer">Блокировщик Метрики</a>.</p>
+    <p id="analytics-error" role="status" hidden></p>
+    <div class="analytics-actions">
+      <button type="button" id="analytics-allow" class="button button-small">Разрешить</button>
+      <button type="button" id="analytics-deny" class="button button-small analytics-deny">Без аналитики</button>
+    </div>
+  </aside>
 </body>
 </html>

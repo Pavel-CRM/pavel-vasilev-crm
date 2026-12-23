@@ -161,3 +161,39 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 650; }
   .evidence { gap: 16px; }
   .contact-section { padding-bottom: 34px; }
 }
+
+.analytics-settings {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.analytics-notice {
+  position: fixed;
+  z-index: 4;
+  right: 18px;
+  bottom: 18px;
+  width: min(440px, calc(100% - 36px));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px #1a18151a;
+  background: var(--white);
+  color: var(--muted);
+  font-size: 13px;
+}
+.analytics-notice[hidden], .analytics-settings[hidden] { display: none; }
+.analytics-notice a { color: var(--accent); }
+.analytics-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.analytics-deny { background: var(--white); border-color: var(--line); color: var(--ink); }
+.analytics-deny:hover { background: var(--tint); }
+
+.analytics-notice #analytics-error { margin-top: 8px; }
+.privacy-page { max-width: 720px; padding-block: 44px 64px; }
+.privacy-page h1 { font-size: clamp(32px, 5vw, 48px); margin-block: 24px; }
+.privacy-page h2 { font-size: 24px; margin-block: 30px 10px; }
+.privacy-page p { color: var(--muted); }
+.privacy-page a { color: var(--accent); }
