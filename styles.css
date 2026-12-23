@@ -62,6 +62,7 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 650; }
 .text-link span { margin-left: 3px; color: var(--accent); }
 .portrait img { width: 100%; aspect-ratio: 1 / 1.03; height: auto; object-fit: cover; object-position: center 28%; border-radius: 17px; background: #e7dfd5; }
 .portrait figcaption { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.ai-native { color: var(--accent); font-weight: 600; }
 
 .credentials {
   display: grid;
@@ -80,6 +81,7 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 650; }
 .service-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .service { padding: 26px; border: 1px solid var(--line); border-radius: 13px; background: var(--white); }
 .service p { margin-top: 12px; color: var(--muted); font-size: 15px; }
+
 .process { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1fr); align-items: start; gap: 36px; background: var(--tint); padding: 36px; border-radius: 16px; }
 .process p { margin-top: 8px; color: var(--muted); }
 
