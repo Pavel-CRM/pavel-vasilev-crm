@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кому повезёт? Розыгрыш чисел</title>
+<meta name="description" content="Рандомайзер для розыгрышей: веер карт и крупные победившие номера.">
+<link rel="canonical" href="https://pvasilev.ru/randomizer/">
+<script>
+// Рандомайзер переехал на pvasilev.ru. С параметром ?old старый адрес откроется как раньше
+if (location.hostname === 'pavel-crm.github.io' && !location.search) location.replace('https://pvasilev.ru/randomizer/');
+</script>
+<meta name="theme-color" content="#dfe3e5">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='6' y='2' width='20' height='28' rx='4' fill='%23c4391f'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css?v=2026-12-29">
+</head>
+<body>
+<div id="fan" aria-hidden="true"></div>
+
+<main id="home">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" alt="Логотип" hidden>
+      <div class="brand-tools">
+        <button type="button" id="logoPick" class="pill">Добавить логотип</button>
+        <button type="button" id="logoDrop" class="pill" hidden>Убрать</button>
+        <span id="logoNote" role="status"></span>
+      </div>
+      <input id="logoFile" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden>
+    </div>
+    <div class="top-right">
+      <a href="#about">Как выбираются победители</a>
+      <button type="button" class="pill" popovertarget="look">Оформление карт</button>
+      <div id="look" class="look" popover>
+        <fieldset id="backs">
+          <legend>Рисунок</legend>
+          <label><input type="radio" name="back" value="ticket"><i class="card back b-ticket" aria-hidden="true"></i><span>Билет</span></label>
+          <label><input type="radio" name="back" value="ribbon"><i class="card back b-ribbon" aria-hidden="true"></i><span>Подарок</span></label>
+          <label><input type="radio" name="back" value="tone"><i class="card back b-tone" aria-hidden="true"></i><span>Палитра</span></label>
+          <label><input type="radio" name="back" value="ripple"><i class="card back b-ripple" aria-hidden="true"></i><span>Волны</span></label>
+          <label><input type="radio" name="back" value="shape"><i class="card back b-shape" aria-hidden="true"></i><span>Фигуры</span></label>
+        </fieldset>
+        <label class="color"><span>Цвет</span><input id="color" type="color" value="#c4391f"></label>
+      </div>
+    </div>
+  </header>
+
+  <h1>Кому повезёт?</h1>
+
+  <form id="ticket" class="sheet" novalidate>
+    <fieldset class="modes">
+      <legend class="sr">Откуда брать числа</legend>
+      <label><input type="radio" name="mode" value="range" checked><span>Диапазон</span></label>
+      <label><input type="radio" name="mode" value="list"><span>Свой список</span></label>
+    </fieldset>
+
+    <div class="source">
+      <div id="rangeBox" class="range">
+        <label class="field"><span>От</span><input id="from" type="number" step="1" value="1"></label>
+        <label class="field"><span>До</span><input id="to" type="number" step="1" value="100"></label>
+      </div>
+      <div id="listBox" hidden>
+        <label class="field"><span>Одна строка — один билет клиента</span>
+          <textarea id="list" rows="3" spellcheck="false" placeholder="7(903)8****394&#10;ma***@mail.ru"></textarea>
+        </label>
+        <div class="upload">
+          <button type="button" id="pick">Загрузить файл</button>
+          <span id="fileNote" role="status"></span>
+          <input id="file" type="file" accept=".txt,.csv,.tsv,.xlsx" hidden>
+        </div>
+      </div>
+    </div>
+
+    <div class="amount field">
+      <label for="count"><span>Сколько выбрать</span></label>
+      <div class="stepper">
+        <button type="button" id="less" aria-label="Меньше">−</button>
+        <input id="count" type="number" min="1" max="500" step="1" value="3">
+        <button type="button" id="more" aria-label="Больше">+</button>
+      </div>
+      <output id="total" hidden></output>
+    </div>
+
+    <div class="rules">
+      <label class="toggle"><span>Разные призы</span><input id="prizesOn" type="checkbox" role="switch"></label>
+      <label class="toggle" id="repeatsRow"><span>Разрешить повторы</span><input id="repeats" type="checkbox" role="switch"></label>
+      <label class="toggle" id="multiRow" hidden><span>Клиент может выиграть несколько раз</span><input id="multi" type="checkbox" role="switch"></label>
+      <label class="toggle"><span>Расставить по порядку</span><input id="sort" type="checkbox" role="switch"></label>
+    </div>
+
+    <section id="prizes" class="prizes" aria-label="Призы" hidden>
+      <ol id="prizeList"></ol>
+      <div class="prizes-foot">
+        <button type="button" id="prizeAdd">Добавить приз</button>
+        <fieldset id="prizeOrder">
+          <legend>Главный приз разыграть</legend>
+          <div class="modes">
+            <label><input type="radio" name="mainWhen" value="first"><span>В начале</span></label>
+            <label><input type="radio" name="mainWhen" value="last" checked><span>В конце</span></label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <p id="note" role="status"></p>
+    <button class="go" type="submit">Разыграть</button>
+  </form>
+</main>
+
+<footer class="about" id="about">
+  <p><b>Как выбираются победители.</b> Случайно, с помощью криптографического генератора случайных чисел, встроенного в браузер (crypto.getRandomValues). У каждого билета или числа в розыгрыше равный шанс. Настроек, которые дают кому-то преимущество, нет. Списки обрабатываются на вашем устройстве и никуда не отправляются.</p>
+  <p>Сервис только определяет победителей: он не принимает ставки и платежи, не продаёт билеты и не выдаёт призы. Условия розыгрыша, вручение призов и связанные с ними налоги — ответственность организатора.</p>
+  <p class="copyright">© 2026 Павел Васильев · <a href="https://pvasilev.ru" target="_blank" rel="noopener">pvasilev.ru</a></p>
+</footer>
+
+<div id="stageBrand" class="stage-brand" aria-hidden="true"><img class="logo" alt="" hidden></div>
+
+<section id="results" role="dialog" aria-modal="true" aria-labelledby="resultsTitle" hidden>
+  <h2 id="resultsTitle"></h2>
+  <div id="numbers"></div>
+  <footer id="actions">
+    <p id="meta"></p>
+    <p id="when">Розыгрыш проведён <time id="time"></time></p>
+    <div class="buttons">
+      <button id="next" class="go" type="button" hidden></button>
+      <button id="skip" class="ghost" type="button" hidden>Сразу все итоги</button>
+      <button id="again" class="go" type="button">Ещё раз</button>
+      <button id="copy" class="ghost" type="button">Скопировать</button>
+      <button id="back" class="ghost" type="button">К настройкам</button>
+    </div>
+  </footer>
+</section>
+<p id="announce" class="sr" aria-live="assertive"></p>
+
+<script src="random.js?v=2026-12-29"></script>
+<script src="files.js?v=2026-12-29"></script>
+<script src="logo.js?v=2026-12-29"></script>
+<script src="cards.js?v=2026-12-29"></script>
+<script src="hold.js?v=2026-12-29"></script>
+<script src="prizes.js?v=2026-12-29"></script>
+<script src="app.js?v=2026-12-29-2"></script>
+</body>
+</html>
