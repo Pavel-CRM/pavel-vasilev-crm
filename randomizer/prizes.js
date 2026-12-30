@@ -17,7 +17,7 @@ const Prizes = (() => {
         <input type="number" min="1" max="500" step="1">
         <button type="button" data-step="1">+</button>
       </div>
-      <button type="button" class="prize-main">Главный</button>
+      <button type="button" class="prize-main"></button>
       <button type="button" class="prize-drop">×</button>`;
     li.querySelector('.prize-name').value = name;
     li.querySelector('[type=number]').value = count;
@@ -38,7 +38,7 @@ const Prizes = (() => {
     return [...box.children].map(li => {
       const main = li.querySelector('.prize-main').getAttribute('aria-pressed') === 'true';
       const typed = li.querySelector('.prize-name').value.trim();
-      const plain = main ? 'Главный приз' : `Приз ${++n}`;
+      const plain = main ? I18n.t.mainPrize : I18n.t.prizeN(++n);
       return { li, typed, plain, main, name: typed || plain, count: li.querySelector('[type=number]').valueAsNumber };
     });
   }
@@ -51,16 +51,17 @@ const Prizes = (() => {
   const first = () => order.querySelector('input:checked').value === 'first';
 
   function update() {
-    const all = read();
+    const all = read(), t = I18n.t;
     for (const p of all) {
       const q = s => p.li.querySelector(s);
       q('.prize-name').placeholder = p.plain;
-      q('.prize-name').setAttribute('aria-label', 'Название приза');
-      q('[type=number]').setAttribute('aria-label', `Сколько: ${p.name}`);
-      q('[data-step="-1"]').setAttribute('aria-label', `Меньше: ${p.name}`);
-      q('[data-step="1"]').setAttribute('aria-label', `Больше: ${p.name}`);
-      q('.prize-main').setAttribute('aria-label', `Главный приз: ${p.name}`);
-      q('.prize-drop').setAttribute('aria-label', `Убрать: ${p.name}`);
+      q('.prize-name').setAttribute('aria-label', t.prizeName);
+      q('[type=number]').setAttribute('aria-label', t.howMany(p.name));
+      q('[data-step="-1"]').setAttribute('aria-label', t.lessOf(p.name));
+      q('[data-step="1"]').setAttribute('aria-label', t.moreOf(p.name));
+      q('.prize-main').textContent = t.main;
+      q('.prize-main').setAttribute('aria-label', p.main && !p.typed ? t.mainPrize : t.mainTitle(p.name));
+      q('.prize-drop').setAttribute('aria-label', t.dropOf(p.name));
       q('.prize-drop').disabled = all.length === 1;
     }
     order.disabled = !all.some(p => p.main) || all.length < 2;

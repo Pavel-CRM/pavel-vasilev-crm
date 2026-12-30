@@ -13,6 +13,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
+.translating body { visibility: hidden; }
 html { background: var(--table); color-scheme: light; scroll-behavior: smooth; }
 body { min-height: 100dvh; color: var(--ink); background: var(--table); font: 400 17px/1.4 var(--font); }
 body.busy { overflow: hidden; }
@@ -85,13 +86,18 @@ main {
 .brand, .brand-tools, .top-right { display: flex; align-items: center; }
 .brand { gap: 8px 20px; }
 .brand-tools { flex-wrap: wrap; gap: 8px; }
-.top-right { gap: 24px; }
 .logo { display: block; width: auto; height: auto; max-width: min(240px, 50vw); max-height: 60px; border-radius: 6px; }
 .light-logo .logo { padding: 8px 12px; background: var(--ink); }
 .pill { flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #fff; font-weight: 500; white-space: nowrap; transition: background .15s; }
 .pill:hover { background: #f3f5f6; }
 .top a, .about a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .top a:hover, .about a:hover { text-decoration-thickness: 2px; }
+.pill .short { display: none; }
+.top-right { gap: 8px; }
+.top-right a { margin-right: 16px; }
+.lang { position: relative; display: grid; place-items: center; min-width: 56px; }
+.lang select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.lang:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
 #logoNote { font-size: 15px; font-weight: 600; }
 
 .look { position: fixed; inset: 80px 40px auto auto; width: min(480px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 18px; color: inherit; background: #fff; box-shadow: 0 2px 4px #10181c1f, 0 24px 60px #10181c3d; }
@@ -201,6 +207,8 @@ textarea::placeholder { color: #69737a; }
 
 .top, h1, .sheet { transition: opacity .3s, transform .55s var(--out); }
 .busy :is(.top, h1, .sheet) { opacity: 0; transform: translateY(-50px); }
+/* Страница могла быть прокручена: подвал не должен просвечивать под результатами */
+.busy .about { visibility: hidden; }
 
 .about { position: relative; z-index: 2; padding: 40px max(40px, (100% - 1060px) / 2) 36px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px 48px; color: #fff; background: var(--ink); font-size: 16px; line-height: 1.5; }
 .about b { font-weight: 600; }
@@ -239,7 +247,7 @@ textarea::placeholder { color: #69737a; }
 .num .back { transform: rotateY(180deg); }
 /* Лежачая карта: рубашка остаётся стоячей и повёрнута целиком */
 .num .back.wide { inset: calc((var(--h) - var(--w)) / 2) auto auto calc((var(--w) - var(--h)) / 2); width: var(--h); height: var(--w); transform: rotateY(180deg) rotateZ(90deg); }
-.front span { font-weight: 600; font-size: var(--size); line-height: .98; letter-spacing: -.025em; white-space: nowrap; font-variant-numeric: lining-nums; }
+.front span { font-weight: 600; font-size: var(--size); line-height: 1.16; letter-spacing: -.025em; white-space: nowrap; font-variant-numeric: lining-nums; }
 
 #actions { visibility: hidden; }
 #actions.on { visibility: visible; animation: rise .6s var(--out) both; }
@@ -281,8 +289,11 @@ textarea::placeholder { color: #69737a; }
 }
 @media (max-width: 520px) {
   .top { gap: 8px; }
+  .pill .long { display: none; }
+  .pill .short { display: inline; }
+  .lang { min-width: 48px; }
   /* С логотипом: знак на своей строке, все кнопки в ряд под ним */
-  .branded .top { display: grid; grid-template-columns: auto auto 1fr; }
+  .branded .top { display: grid; grid-template-columns: auto auto 1fr auto; }
   .branded :is(.brand, .brand-tools, .top-right) { display: contents; }
   .branded .top .logo { grid-column: 1 / -1; justify-self: start; max-height: 48px; }
   .branded #look { grid-column: 1 / -1; }
@@ -301,6 +312,8 @@ textarea::placeholder { color: #69737a; }
   .buttons .ghost { flex: 1; padding: 0 8px; height: 54px; font-size: 17px; }
 }
 @media (max-width: 360px) {
+  .buttons .go { padding: 0 12px; font-size: 19px; }
+  .buttons .ghost { font-size: 16px; }
   .pill { padding: 0 9px; font-size: 14px; }
   .stepper { gap: 2px; }
   .amount span { font-size: 15px; }

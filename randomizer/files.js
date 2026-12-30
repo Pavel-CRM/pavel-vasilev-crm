@@ -2,12 +2,12 @@
 
 // Чтение списков из TXT, CSV и Excel прямо в браузере: файл никуда не отправляется.
 const Files = (() => {
-  // Excel в русской Windows часто сохраняет CSV не в UTF-8
+  // Excel в Windows часто сохраняет CSV не в UTF-8, а в кодировке страны
   function decode(buffer) {
     const b = new Uint8Array(buffer);
     if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
     try { return new TextDecoder('utf-8', { fatal: true }).decode(b); }
-    catch { return new TextDecoder('windows-1251').decode(b); }
+    catch { return new TextDecoder(I18n.t.encoding).decode(b); }
   }
 
   function parseCsv(text) {

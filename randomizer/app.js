@@ -6,12 +6,9 @@ const ui = Object.fromEntries(
     'color', 'results', 'resultsTitle', 'numbers', 'actions', 'meta', 'time', 'logoPick', 'logoDrop', 'logoNote', 'logoFile', 'next', 'skip', 'total', 'prizes', 'again', 'copy', 'back', 'announce'].map(id => [id, $(id)]));
 const STORE = 'randomizer-settings';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const fmt = n => n.toLocaleString('ru-RU');
+const fmt = n => n.toLocaleString(I18n.t.locale);
 const show = n => String(n).replace(/^-(?=\d+$)/, '−');
-const plural = (n, one, few, many) => {
-  const a = n % 10, b = n % 100;
-  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
-};
+const t = () => I18n.t;
 
 let running = false;
 let last = [];
@@ -20,11 +17,8 @@ let sorted = false, summary = '';
 let lastText = false;             // в последнем розыгрыше были не только числа
 
 // Билетов больше, чем клиентов, когда кто-то записан в списке несколько раз
-const people = (pool, forms) => pool.clients < pool.size
-  ? `${fmt(pool.size)} ${plural(pool.size, ...forms[2])}, клиентов: ${fmt(pool.clients)}`
-  : fmt(pool.size) + ' ' + plural(pool.size, ...forms[pool.text ? 1 : 0]);
-const WHO = [['число', 'числа', 'чисел'], ['участник', 'участника', 'участников'], ['билет', 'билета', 'билетов']];
-const OF = [['числа', 'чисел', 'чисел'], ['участника', 'участников', 'участников'], ['билета', 'билетов', 'билетов']];
+const about = pool => pool.clients < pool.size ? { size: pool.size, kind: 'ticket', clients: pool.clients }
+  : { size: pool.size, kind: pool.text ? 'person' : 'number', clients: 0 };
 
 /* ---------- Настройки ---------- */
 
@@ -33,12 +27,12 @@ const mode = () => ui.ticket.elements.mode.value;
 function readPool() {
   if (mode() === 'list') {
     const pool = Rand.parseList(ui.list.value);
-    return pool.size ? { pool } : { error: 'Вставьте список участников или загрузите файл' };
+    return pool.size ? { pool } : { error: t().errList };
   }
   const from = ui.from.valueAsNumber, to = ui.to.valueAsNumber;
-  if (!Number.isInteger(from) || !Number.isInteger(to)) return { error: 'Укажите целые числа в полях «От» и «До»' };
-  if (Math.max(Math.abs(from), Math.abs(to)) > Rand.LIMIT) return { error: 'Числа могут быть не длиннее 9 цифр' };
-  if (from > to) return { error: '«От» должно быть не больше, чем «До»' };
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return { error: t().errWhole };
+  if (Math.max(Math.abs(from), Math.abs(to)) > Rand.LIMIT) return { error: t().errLong };
+  if (from > to) return { error: t().errOrder };
   return { pool: Rand.range(from, to) };
 }
 
@@ -46,16 +40,16 @@ function readSettings() {
   const { pool, error } = readPool();
   if (error) return { error };
   const prizes = Prizes.on ? Prizes.queue() : null;
-  if (prizes?.some(p => !Number.isInteger(p.count) || p.count < 1)) return { pool, prizes, error: 'Укажите, сколько разыграть каждого приза' };
+  if (prizes?.some(p => !Number.isInteger(p.count) || p.count < 1)) return { pool, prizes, error: t().errPrize };
   const count = prizes ? prizes.reduce((sum, p) => sum + p.count, 0) : ui.count.valueAsNumber, list = mode() === 'list';
   const rule = list ? (ui.multi.checked ? 'ticket' : 'client') : ui.repeats.checked ? 'any' : 'ticket';
-  if (!Number.isInteger(count) || count < 1) return { pool, error: 'Выбрать нужно хотя бы одного победителя' };
-  if (count > Rand.MAX_COUNT) return { pool, count, prizes, error: `За один раз можно выбрать до ${Rand.MAX_COUNT}` };
+  if (!Number.isInteger(count) || count < 1) return { pool, error: t().errNone };
+  if (count > Rand.MAX_COUNT) return { pool, count, prizes, error: t().errMax(Rand.MAX_COUNT) };
   if (rule === 'client' && count > pool.clients && pool.clients < pool.size) {
-    return { pool, count, prizes, error: `Клиентов только ${fmt(pool.clients)}. ${prizes ? 'Уменьшите число призов' : 'Выберите меньше'} или разрешите выигрывать несколько раз` };
+    return { pool, count, prizes, error: t().errClients(pool.clients, prizes) };
   }
   if (rule !== 'any' && count > pool.size) {
-    return { pool, count, prizes, error: `В розыгрыше только ${people(pool, WHO)}. ${prizes ? 'Уменьшите число призов' : 'Выберите меньше'}${list ? '' : ' или включите повторы'}` };
+    return { pool, count, prizes, error: t().errPool(about(pool), prizes, list) };
   }
   return { pool, count, prizes, rule, sort: ui.sort.checked };
 }
@@ -71,12 +65,10 @@ function refresh() {
   ui.prizes.hidden = ui.total.hidden = !Prizes.on;
   ui.count.parentElement.hidden = Prizes.on;
   ui.ticket.classList.toggle('with-prizes', Prizes.on);
-  document.querySelector('.amount label span').textContent = Prizes.on ? 'Всего призов' : 'Сколько выбрать';
+  document.querySelector('.amount label span').textContent = Prizes.on ? t().total : t().count;
   ui.total.textContent = s.count ? fmt(s.count) : '—';
   ui.note.classList.toggle('bad', !!s.error);
-  ui.note.textContent = s.error ||
-    `В розыгрыше ${people(s.pool, WHO)}` +
-    (s.pool.ranges ? ' с учётом диапазонов' : '');
+  ui.note.textContent = s.error || t().pool(about(s.pool), s.pool.ranges);
   return s;
 }
 
@@ -219,16 +211,14 @@ async function arrange() {
 
 // Время по часам устройства, с часовым поясом
 function stamp(date) {
-  const day = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-  const zone = new Intl.DateTimeFormat('ru-RU', { timeZoneName: 'shortOffset' }).formatToParts(date)
+  const { locale } = t();
+  const day = date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const zone = new Intl.DateTimeFormat(locale, { timeZoneName: 'shortOffset' }).formatToParts(date)
     .find(p => p.type === 'timeZoneName').value;
-  return `${day} в ${date.toLocaleTimeString('ru-RU')} (${zone})`;
+  return `${t().stamp(day, date.toLocaleTimeString(locale))} (${zone})`;
 }
 
-const RULES = {
-  any: 'Числа могли повторяться', range: 'Без повторов',
-  ticket: 'Клиент мог выиграть несколько раз', client: 'Один выигрыш на клиента',
-};
+const RULES = { any: 'ruleAny', range: 'ruleRange', ticket: 'ruleTicket', client: 'ruleClient' };
 
 async function run() {
   if (running) return;
@@ -244,14 +234,14 @@ async function run() {
   const winners = Rand.draw(s.pool, s.count, s.rule);
   let at = 0;
   rounds = (s.prizes || [{ name: '', count: s.count }]).map(({ name, main, typed, count }) =>
-    ({ name, main, title: main && typed ? `Главный приз: ${name}` : name, values: winners.slice(at, at += count) }));
+    ({ name, main, title: main && typed ? t().mainTitle(name) : name, values: winners.slice(at, at += count) }));
   sorted = s.sort;
   stage = 0;
   const now = new Date();
   ui.time.dateTime = now.toISOString();
   ui.time.textContent = stamp(now);
   lastText = !!s.pool.text;
-  summary = `Из ${people(s.pool, OF)}` + (s.count === 1 ? '' : '. ' + RULES[mode() === 'range' && s.rule === 'ticket' ? 'range' : s.rule]);
+  summary = t().outOf(about(s.pool)) + (s.count === 1 ? '' : '. ' + t()[RULES[mode() === 'range' && s.rule === 'ticket' ? 'range' : s.rule]]);
 
   ui.home.inert = true;
   document.body.classList.add('busy');
@@ -259,14 +249,12 @@ async function run() {
   await play();
 }
 
-const WINNERS = ['победитель', 'победителя', 'победителей'];
-
 // Кнопки: между призами — «дальше», в конце — «ещё раз», «скопировать», «к настройкам»
 function buttons(more) {
   ui.next.hidden = !more;
   ui.skip.hidden = !more || stage === rounds.length - 1;
   ui.again.hidden = ui.copy.hidden = ui.back.hidden = !!more;
-  if (more) ui.next.textContent = stage === rounds.length - 1 ? 'Все победители' : rounds[stage + 1].main ? 'Разыграть главный приз' : 'Следующий приз';
+  if (more) ui.next.textContent = stage === rounds.length - 1 ? t().all : rounds[stage + 1].main ? t().nextMain : t().nextPrize;
 }
 
 // Один выход карт: весь розыгрыш или очередной приз
@@ -278,8 +266,8 @@ async function play() {
   ui.actions.classList.remove('on');
   ui.announce.textContent = '';
   ui.numbers.classList.remove('totals');
-  ui.resultsTitle.textContent = round.title || (one ? 'Выбираем победителя' : 'Выбираем победителей');
-  ui.meta.textContent = many ? `Приз ${stage + 1} из ${rounds.length}, ${fmt(last.length)} ${plural(last.length, ...WINNERS)}` : summary;
+  ui.resultsTitle.textContent = round.title || t().choosing(one);
+  ui.meta.textContent = many ? t().round(stage + 1, rounds.length, t().winners(last.length)) : summary;
   buttons(many);
   ui.numbers.replaceChildren();
   await Promise.all([Fan.shuffle(stage > 0), document.fonts.load('600 40px Commissioner', last.map(show).join('').slice(0, 400))]);
@@ -298,7 +286,7 @@ async function play() {
   }
   await Promise.all(jobs);
   Fan.hide();
-  if (!round.title) ui.resultsTitle.textContent = lastText ? (one ? 'Победитель' : 'Победители') : one ? 'Победивший номер' : 'Победившие номера';
+  if (!round.title) ui.resultsTitle.textContent = t().won(one, lastText);
 
   if (sorted && last.some((n, i) => i && Rand.compare(n, last[i - 1]) < 0)) {
     await wait(CALM ? 0 : 500);
@@ -307,7 +295,7 @@ async function play() {
   }
 
   ui.actions.classList.add('on');
-  ui.announce.textContent = `${ui.resultsTitle.textContent}: ${last.join(', ')}. Розыгрыш проведён ${ui.time.textContent}`;
+  ui.announce.textContent = `${ui.resultsTitle.textContent}: ${last.join(', ')}. ${t().held} ${ui.time.textContent}`;
   (many ? ui.next : ui.again).focus({ preventScroll: true, focusVisible: false });
   running = false;
 }
@@ -320,7 +308,7 @@ function totals() {
   if (sorted) for (const r of rounds) r.values = [...r.values].sort(Rand.compare.bind(Rand));
   dealt = [];
   Fan.hide();
-  ui.resultsTitle.textContent = 'Все победители';
+  ui.resultsTitle.textContent = t().all;
   ui.meta.textContent = summary;
   ui.numbers.classList.remove('scroll');
   ui.numbers.classList.add('totals');
@@ -330,7 +318,7 @@ function totals() {
     head.textContent = r.title;
     if (r.values.length > 1) {
       const n = document.createElement('span');
-      n.textContent = `, ${fmt(r.values.length)} ${plural(r.values.length, ...WINNERS)}`;
+      n.textContent = `, ${t().winners(r.values.length)}`;
       head.append(n);
     }
     list.append(...r.values.map(v => { const li = document.createElement('li'); li.textContent = show(v); return li; }));
@@ -339,7 +327,7 @@ function totals() {
   }));
   ui.numbers.scrollTop = 0;
   buttons(false);
-  ui.announce.textContent = 'Все победители по призам';
+  ui.announce.textContent = t().allByPrize;
   ui.again.focus({ preventScroll: true, focusVisible: false });
 }
 
@@ -375,8 +363,8 @@ async function copy() {
     ok = document.execCommand('copy');
     area.remove();
   }
-  ui.copy.textContent = ok ? 'Скопировано' : 'Не удалось';
-  setTimeout(() => { ui.copy.textContent = 'Скопировать'; }, 1600);
+  ui.copy.textContent = ok ? t().copied : t().copyFailed;
+  setTimeout(() => { ui.copy.textContent = t().copy; }, 1600);
 }
 
 ui.ticket.addEventListener('submit', e => { e.preventDefault(); run(); });
@@ -389,10 +377,10 @@ async function load(file) {
     const { text, header, columns } = await Files.read(file);
     ui.list.value = text;
     ui.ticket.elements.mode.value = 'list';
-    message = file.name + (columns > 1 ? '. Несколько колонок: клиент — вся строка целиком' : header ? `. Заголовок «${header}» убран` : '');
+    message = file.name + (columns > 1 ? '. ' + t().fileColumns : header ? '. ' + t().fileHeader(header) : '');
   } catch {
     ok = false;
-    message = 'Не получилось прочитать. Подойдут TXT, CSV и XLSX';
+    message = t().fileBad;
   }
   refresh(); save();
   ui.fileNote.textContent = message;
@@ -411,7 +399,7 @@ async function setLogo(logo, recolor) {
     if (logo) img.src = logo.src; else img.removeAttribute('src');
   }
   document.body.classList.toggle('branded', !!logo);
-  ui.logoPick.textContent = logo ? 'Заменить' : 'Добавить логотип';
+  ui.logoPick.textContent = logo ? t().replaceLogo : t().addLogo;
   ui.logoDrop.hidden = !logo;
   document.documentElement.style.setProperty('--logo', logo ? `url("${logo.src}")` : 'none');
   if (!logo) return;
@@ -430,9 +418,9 @@ async function loadLogo(file) {
   try {
     const logo = await Logo.read(file);
     await setLogo(logo, true);
-    ui.logoNote.textContent = Logo.save(logo) ? '' : 'После обновления страницы логотип придётся загрузить снова';
+    ui.logoNote.textContent = Logo.save(logo) ? '' : t().logoLost;
   } catch {
-    ui.logoNote.textContent = 'Не получилось открыть. Подойдут PNG, SVG, WebP и JPG';
+    ui.logoNote.textContent = t().logoBad;
   }
 }
 ui.logoPick.addEventListener('click', () => ui.logoFile.click());
@@ -470,6 +458,14 @@ addEventListener('resize', () => {
 restore();
 Prizes.onchange(refresh);
 Prizes.restore();
+I18n.onchange(() => {
+  Rand.collator = new Intl.Collator(I18n.lang, { numeric: true });
+  Prizes.update();
+  ui.logoPick.textContent = document.body.classList.contains('branded') ? t().replaceLogo : t().addLogo;
+  ui.fileNote.textContent = ui.logoNote.textContent = '';
+});
+I18n.apply();
+$('lang').addEventListener('change', e => I18n.set(e.target.value));
 Brand.restore();
 setLogo(Logo.restore()).catch(() => setLogo(null));
 

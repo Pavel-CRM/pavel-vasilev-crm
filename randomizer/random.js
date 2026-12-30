@@ -87,12 +87,14 @@ const Rand = {
     return { size: items.length, at: i => items[i], client: i => keys[i], clients: new Set(keys).size, text, ranges };
   },
 
-  // Один и тот же клиент бывает записан по-разному: Anna@mail.ru и anna@mail.ru, +7 903… и 8(903)…
+  // Один и тот же клиент бывает записан по-разному: Anna@mail.ru и anna@mail.ru, +7 903… и 8(903)…, +40 722… и 0722…
   clientKey(s) {
-    const key = s.toLowerCase().replace(/\s+/g, ' ');
+    // ş и ţ с седилью — те же румынские ș и ț из старых кодировок
+    const key = s.normalize('NFC').toLowerCase().replace(/ş/g, 'ș').replace(/ţ/g, 'ț').replace(/\s+/g, ' ');
     if (!/^[\d\s()+*•xх._–-]+$/.test(key)) return key;
     const phone = key.replace(/[•xх]/g, '*').replace(/[^\d*]/g, '');
     if (phone.length < 10 || phone.length > 15) return key;
+    if (phone.length === 10 && phone.startsWith('07')) return '4' + phone;
     return phone.length === 11 || phone.includes('*') ? phone.replace(/^8(?=9)/, '7') : phone;
   },
 
